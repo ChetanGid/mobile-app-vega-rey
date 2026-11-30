@@ -1,0 +1,92 @@
+/**
+ * Tailwind v4 entry point, imported once from app/_layout.tsx.
+ *
+ * The four imports are deliberate and NativeWind v5 specific: a single
+ * `@import "tailwindcss"` can order utilities below React Native Web's
+ * defaults, so `utilities.css` is kept unlayered.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+@import 'nativewind/theme';
+
+/**
+ * Design tokens. Tailwind v4 is CSS-first, so this block is the source of
+ * truth for utility classes (bg-surface, p-lg, text-title, ...).
+ *
+ * src/theme/*.ts mirrors these values for the handful of React Native props
+ * that cannot take a className (ActivityIndicator `color`,
+ * TextInput `placeholderTextColor`, chart fills). Keep the two in sync.
+ */
+@theme {
+  /* Warm amber palette, carried over from the web dashboard. */
+  --color-canvas: #fffaf0;
+  /* Near-white warm base, for a screen that carries its own artwork. */
+  --color-canvas-soft: #fffcf5;
+  --color-background: #ffffff;
+  --color-surface: #fdf6e7;
+  --color-surface-strong: #fbedcd;
+  --color-border: #f2e6cc;
+  --color-border-strong: #e7d4ac;
+
+  --color-text: #1c1917;
+  --color-text-muted: #78716c;
+  --color-text-subtle: #a8a29e;
+
+  --color-primary: #d97706;
+  --color-primary-strong: #b45309;
+  --color-primary-text: #ffffff;
+  --color-primary-soft: #fef3c7;
+
+  --color-danger: #dc2626;
+  --color-danger-soft: #fee2e2;
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-info: #1d4ed8;
+  --color-info-soft: #dbeafe;
+
+  /* Time-category accents, used by the breakdown chips. */
+  --color-cat-work: #d97706;
+  --color-cat-sleep: #6366f1;
+  --color-cat-health: #e11d48;
+  --color-cat-personal: #0891b2;
+  --color-cat-entertainment: #9333ea;
+  --color-cat-learning: #15803d;
+  --color-cat-other: #78716c;
+  --color-cat-base: #a16207;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-xxl: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  /*
+   * Line heights MUST be unitless ratios, not px.
+   *
+   * Tailwind v4 (and react-native-css) multiply this value by the font size.
+   * A px value such as `18px` is read as the ratio 18, giving a 234dp line box
+   * for 13px text — which renders as a glyph floating in a huge empty area.
+   * Written as `calc(target / font-size)`, mirroring Tailwind's own defaults.
+   */
+  --text-micro: 11px;
+  --text-micro--line-height: calc(14 / 11);
+  --text-caption: 13px;
+  --text-caption--line-height: calc(18 / 13);
+  --text-body: 15px;
+  --text-body--line-height: calc(22 / 15);
+  --text-button: 15px;
+  --text-button--line-height: calc(20 / 15);
+  --text-heading: 17px;
+  --text-heading--line-height: calc(23 / 17);
+  --text-title: 22px;
+  --text-title--line-height: calc(28 / 22);
+  --text-display: 34px;
+  --text-display--line-height: calc(40 / 34);
+}
