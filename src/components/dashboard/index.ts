@@ -5,3 +5,4 @@ export { FocusCard } from './FocusCard';
 export { TimeBreakdown } from './TimeBreakdown';
 export { TaskCard } from './TaskCard';
 export { QuickActions } from './QuickActions';
+export { CloseDayPanel } from './CloseDayPanel';
