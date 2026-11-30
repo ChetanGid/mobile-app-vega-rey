@@ -36,6 +36,20 @@ export function formatDateTime(iso: string, locale = 'en-GB'): string {
 }
 
 /**
+ * "14:05" — wall-clock time only, for chat bubbles and tracker start times.
+ *
+ * hour12 is forced off rather than left to the locale: the thread aligns
+ * timestamps in a narrow column, and "4:05 pm" wraps where "16:05" does not.
+ */
+export function formatTime(iso: string, locale = 'en-GB'): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(iso));
+}
+
+/**
  * "3 days ago" / "in 2 hours" / "yesterday" / "just now".
  *
  * Hand-rolled rather than `Intl.RelativeTimeFormat`, which does not exist in

@@ -63,3 +63,20 @@ export type DashboardData = {
   tasks: Task[];
   departments: Department[];
 };
+
+/**
+ * Closing a day is allowed with time still unaccounted for — the gap is
+ * recorded rather than blocking the action. `assignCategory` is set only when
+ * the user chose to attribute the remainder before closing.
+ */
+export type CloseDayPayload = {
+  assignCategory?: CategoryKey;
+};
+
+export type DayClosure = {
+  /** ISO date of the day that was closed. */
+  date: string;
+  closedAt: string;
+  /** Minutes left unattributed at the moment of closing. */
+  unaccountedMinutes: number;
+};

@@ -5,9 +5,10 @@
  *
  * Delete alongside the other src/api/mock*.ts files once the Node API exists.
  */
-import type { DashboardData, Task } from '@/types';
+import type { CloseDayPayload, DashboardData, DayClosure, Task } from '@/types';
 
 const LATENCY_MS = 300;
+const MINUTES_PER_DAY = 24 * 60;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -115,4 +116,31 @@ export async function setProgress(id: string, progress: number): Promise<Task> {
 export async function clockIn(): Promise<void> {
   await wait(200);
   data.summary.isClockedIn = true;
+}
+
+/**
+ * Attributes the day's unaccounted remainder, if the user chose a category,
+ * and records the closure. Closing with a gap is allowed: the gap is reported
+ * back rather than rejected.
+ */
+export async function closeDay(payload: CloseDayPayload = {}): Promise<DayClosure> {
+  await wait(250);
+
+  const gap = Math.max(0, MINUTES_PER_DAY - data.summary.usedMinutes);
+
+  if (payload.assignCategory && gap > 0) {
+    data.summary.categories = data.summary.categories.map((category) =>
+      category.key === payload.assignCategory
+        ? { ...category, minutes: category.minutes + gap }
+        : category,
+    );
+    data.summary.usedMinutes = MINUTES_PER_DAY;
+    data.summary.remainingMinutes = 0;
+  }
+
+  return {
+    date: data.summary.date,
+    closedAt: new Date().toISOString(),
+    unaccountedMinutes: payload.assignCategory ? 0 : gap,
+  };
 }

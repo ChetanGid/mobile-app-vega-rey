@@ -3,3 +3,7 @@ export type * from './api';
 export type * from './auth';
 export type * from './activity';
 export type * from './dashboard';
+export type * from './tracker';
+export type * from './notification';
+export type * from './request';
+export type * from './chat';
