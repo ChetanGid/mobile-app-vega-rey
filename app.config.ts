@@ -83,8 +83,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
   },
-  // Read only through src/config/env.ts.
+  // Read only through src/config/env.ts — except `eas`, which EAS itself reads.
   extra: {
+    /**
+     * EAS project this app is linked to. Normally written by `eas init`, but
+     * that only edits a static app.json; a dynamic config like this one has to
+     * carry it by hand. Required before `eas build` will run.
+     *
+     * Not a secret — it identifies the project, it does not grant access.
+     */
+    eas: {
+      projectId: '94c35ffa-36c3-4e00-bc6f-7ea650553e33',
+    },
     APP_ENV,
     apiUrl: profile.apiUrl,
     // In-memory fake backend (src/api/mock*.ts). ON BY DEFAULT in development
