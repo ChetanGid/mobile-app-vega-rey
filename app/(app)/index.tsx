@@ -24,6 +24,7 @@ import {
 } from '@/components/dashboard';
 import { Card, Screen, ScreenCenter, SectionHeader } from '@/components/ui';
 import { useClockIn, useDashboard, useToggleTimer } from '@/hooks/useDashboard';
+import { useUnreadCount } from '@/hooks/useNotifications';
 import { colors } from '@/theme';
 import { useResponsive } from '@/theme/responsive';
 import type { Task } from '@/types';
@@ -34,9 +35,14 @@ export default function TodayScreen() {
   const { data, isPending, isRefetching, refetch, error } = useDashboard();
   const toggleTimer = useToggleTimer();
   const clockIn = useClockIn();
+  // Live, rather than the hardcoded 2 the header used to be given.
+  const unreadCount = useUnreadCount();
 
+  // /tasks/[id], not /(app)/activities/[id]. These are TASK ids (t1, t2) and
+  // the activities screen loads an ACTIVITY (a1–a3), so the old target always
+  // rendered "No activity with id t1".
   const openTask = useCallback(
-    (id: string) => router.push({ pathname: '/(app)/activities/[id]', params: { id } }),
+    (id: string) => router.push({ pathname: '/tasks/[id]', params: { id } }),
     [router],
   );
 
@@ -87,7 +93,8 @@ export default function TodayScreen() {
         userName={summary.userName}
         date={summary.date}
         openTaskCount={summary.openTaskCount}
-        notificationCount={2}
+        notificationCount={unreadCount}
+        onNotifications={() => router.push('/notifications')}
       />
 
       <DayHeroCard
@@ -123,7 +130,10 @@ export default function TodayScreen() {
               : 'Add a tracker to fill in the gaps.'}
           </Text>
         </Card>
-        <QuickActions onAddTracker={() => {}} onCloseDay={() => {}} />
+        <QuickActions
+          onAddTracker={() => router.push('/add-tracker')}
+          onCloseDay={() => router.push('/close-day')}
+        />
       </View>
 
       {otherTasks.length > 0 && (

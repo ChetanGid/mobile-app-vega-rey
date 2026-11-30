@@ -6,13 +6,21 @@
  * Row height is a minimum, not a fixed 52dp, so a large font scale grows the
  * row instead of clipping its label.
  */
+import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Badge, Screen, SectionHeader } from '@/components/ui';
 import { useAuth } from '@/auth';
+import { useChatUnreadCount } from '@/hooks';
 import { env } from '@/config/env';
 import { MAX_FONT_SCALE, useResponsive } from '@/theme/responsive';
 
-type Row = { label: string; hint?: string; badge?: string };
+/**
+ * `href` is set only on the rows that lead somewhere. The rest are still
+ * listed, because the menu is also the record of what this app does not have
+ * yet — but they are marked unavailable rather than looking tappable and
+ * doing nothing.
+ */
+type Row = { label: string; hint?: string; badge?: string; href?: string };
 
 const GROUPS: { title: string; rows: Row[] }[] = [
   {
@@ -36,7 +44,11 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   },
   {
     title: 'Activity',
-    rows: [{ label: 'Chat', badge: '3' }, { label: 'Requests' }, { label: 'Activity history' }],
+    rows: [
+      { label: 'Chat', href: '/chat' },
+      { label: 'Requests', href: '/requests' },
+      { label: 'Activity history' },
+    ],
   },
   {
     title: 'Settings',
@@ -46,39 +58,58 @@ const GROUPS: { title: string; rows: Row[] }[] = [
 
 function ListGroup({ title, rows }: { title: string; rows: Row[] }) {
   const r = useResponsive();
+  const router = useRouter();
 
   return (
     <View style={{ gap: 8 }}>
-      <Text className="text-micro font-semibold uppercase text-text-subtle">{title}</Text>
+      <Text className="text-micro font-semibold uppercase text-text-muted">{title}</Text>
       <View className="overflow-hidden rounded-xl border border-border bg-background">
-        {rows.map((row, index) => (
-          <Pressable
-            key={row.label}
-            accessibilityRole="button"
-            className={`active:opacity-60 ${index > 0 ? 'border-t border-border' : ''}`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              paddingHorizontal: r.cardPadding,
-              paddingVertical: 10,
-              minHeight: Math.max(52, r.controlHeight + 6),
-            }}
-          >
-            <Text
-              className="text-body text-text"
-              style={{ flex: 1 }}
-              numberOfLines={2}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
+        {rows.map((row, index) => {
+          const available = Boolean(row.href);
+
+          return (
+            <Pressable
+              key={row.label}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !available }}
+              accessibilityLabel={available ? row.label : `${row.label}, not available yet`}
+              disabled={!available}
+              onPress={() => {
+                if (row.href) router.push(row.href as '/chat');
+              }}
+              className={`${available ? 'active:opacity-60' : ''} ${
+                index > 0 ? 'border-t border-border' : ''
+              }`}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: r.cardPadding,
+                paddingVertical: 10,
+                minHeight: Math.max(52, r.controlHeight + 6),
+              }}
             >
-              {row.label}
-            </Text>
-            {Boolean(row.badge) && <Badge label={row.badge as string} tone="danger" />}
-            <Text className="text-body text-text-subtle" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              ›
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                className={`text-body ${available ? 'text-text' : 'text-text-muted'}`}
+                style={{ flex: 1 }}
+                numberOfLines={2}
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+              >
+                {row.label}
+              </Text>
+              {Boolean(row.badge) && <Badge label={row.badge as string} tone="danger" />}
+              {available ? (
+                <Text className="text-body text-text-muted" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                  ›
+                </Text>
+              ) : (
+                // A chevron on a row that does nothing is a lie. These rows
+                // stay listed as a record of what is still missing.
+                <Text className="text-micro font-semibold uppercase text-text-muted">Soon</Text>
+              )}
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -87,7 +118,17 @@ function ListGroup({ title, rows }: { title: string; rows: Row[] }) {
 export default function MoreScreen() {
   const r = useResponsive();
   const { user, signOut } = useAuth();
+  const chatUnread = useChatUnreadCount();
   const avatar = Math.max(44, Math.min(56, r.controlHeight + 6));
+
+  // The Chat badge was the literal "3". It now follows the thread, and
+  // disappears once the thread has been opened.
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    rows: group.rows.map((row) =>
+      row.label === 'Chat' && chatUnread > 0 ? { ...row, badge: String(chatUnread) } : row,
+    ),
+  }));
 
   return (
     <Screen gap={r.sectionGap - 4}>
@@ -126,7 +167,7 @@ export default function MoreScreen() {
         </View>
       </View>
 
-      {GROUPS.map((group) => (
+      {groups.map((group) => (
         <ListGroup key={group.title} title={group.title} rows={group.rows} />
       ))}
 

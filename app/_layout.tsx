@@ -27,10 +27,42 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <StatusBar style="auto" />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+            {/*
+              The feature screens sit HERE rather than inside (app) because
+              (app) is a Tabs navigator: `presentation: 'modal'` is a Stack
+              option, and a hidden tab would be a tab switch with no back
+              button. Each of them wraps itself in RequireAuth, since they are
+              outside (app)'s gate. See src/auth/RequireAuth.tsx.
+            */}
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontSize: 17, fontWeight: '600' },
+                headerShadowVisible: false,
+              }}
+            >
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)" />
               <Stack.Screen name="(app)" />
+
+              <Stack.Screen
+                name="add-tracker"
+                options={{ presentation: 'modal', headerShown: true, title: 'Add tracker' }}
+              />
+              <Stack.Screen
+                name="close-day"
+                options={{ presentation: 'modal', headerShown: true, title: 'Close day' }}
+              />
+              <Stack.Screen
+                name="notifications"
+                options={{ headerShown: true, title: 'Notifications' }}
+              />
+              <Stack.Screen name="requests" options={{ headerShown: true, title: 'Requests' }} />
+              <Stack.Screen name="chat" options={{ headerShown: true, title: 'Chat' }} />
+              <Stack.Screen name="tasks/[id]" options={{ headerShown: true, title: 'Task' }} />
             </Stack>
           </AuthProvider>
         </QueryClientProvider>
