@@ -9,6 +9,7 @@ import type {
   CloseDayPayload,
   DashboardData,
   DayClosure,
+  Department,
   Task,
   TaskInput,
 } from '@/types';
@@ -16,8 +17,8 @@ import type {
 const LATENCY_MS = 300;
 const MINUTES_PER_DAY = 24 * 60;
 
-/** Seed data uses t1 and t2, so new ids start after them. */
-let nextTaskId = 3;
+/** Seed data runs t1–t8, so new ids start after them. */
+let nextTaskId = 9;
 
 /** "14 days · Dec 1 → Dec 15" — the shape the seeded `plan` strings use. */
 function planFor(deadlineIso: string): string {
@@ -71,6 +72,103 @@ let tasks: Task[] = [
     isRunning: false,
     commentCount: 0,
   },
+  {
+    id: 't3',
+    title: 'Billing export API',
+    priority: 'P1',
+    status: 'in_process',
+    owner: 'Eman Rey',
+    assignedBy: 'Chetan Kumar',
+    headAgent: 'Chetan Kumar',
+    department: 'Technology & AI',
+    deadline: '2026-12-10',
+    plan: '21 days · Nov 19 → Dec 10',
+    progress: 40,
+    loggedSeconds: 22800,
+    isRunning: false,
+    commentCount: 2,
+  },
+  {
+    id: 't4',
+    title: 'Device provisioning',
+    priority: 'P2',
+    status: 'completed',
+    owner: 'Priya N.',
+    assignedBy: 'Eman Rey',
+    headAgent: 'Eman Rey',
+    department: 'Operations',
+    deadline: '2026-11-28',
+    plan: '14 days · Nov 14 → Nov 28',
+    completedAt: '2026-11-27',
+    onTime: true,
+    progress: 100,
+    loggedSeconds: 43500,
+    isRunning: false,
+    commentCount: 1,
+  },
+  {
+    id: 't5',
+    title: 'Landing page review',
+    priority: 'P2',
+    status: 'new',
+    owner: 'Sara K.',
+    assignedBy: 'Eman Rey',
+    headAgent: 'Eman Rey',
+    department: 'Marketing & Business Growth',
+    deadline: '2026-12-12',
+    plan: '10 days · Dec 2 → Dec 12',
+    progress: 0,
+    loggedSeconds: null,
+    isRunning: false,
+    commentCount: 0,
+  },
+  {
+    id: 't6',
+    title: 'Data processing agreement',
+    priority: 'P1',
+    status: 'new',
+    owner: 'Arjun M.',
+    assignedBy: 'Eman Rey',
+    headAgent: 'Eman Rey',
+    department: 'Legal & Compliance',
+    deadline: '2026-12-08',
+    plan: '7 days · Dec 1 → Dec 8',
+    progress: 0,
+    loggedSeconds: null,
+    isRunning: false,
+    commentCount: 0,
+  },
+  {
+    id: 't7',
+    title: 'Contractor onboarding',
+    priority: 'P3',
+    status: 'in_process',
+    owner: 'Dev P.',
+    assignedBy: 'Eman Rey',
+    headAgent: 'Eman Rey',
+    department: 'Human Resources',
+    deadline: '2027-01-15',
+    plan: '45 days · Dec 1 → Jan 15',
+    progress: 25,
+    loggedSeconds: 13200,
+    isRunning: false,
+    commentCount: 3,
+  },
+  {
+    id: 't8',
+    title: 'Pillar realignment',
+    priority: 'P3',
+    status: 'new',
+    owner: 'Eman Rey',
+    assignedBy: 'Eman Rey',
+    headAgent: 'Eman Rey',
+    department: 'Strategy & R&D',
+    pillar: 'Build',
+    progress: 0,
+    loggedSeconds: null,
+    isRunning: false,
+    commentCount: 0,
+  },
 ];
 
 const data: DashboardData = {
@@ -78,7 +176,8 @@ const data: DashboardData = {
     date: new Date().toISOString(),
     greeting: 'Good morning',
     userName: 'Chetan Kumar',
-    openTaskCount: 1,
+    // Overwritten by getDashboard, which derives it from the task store.
+    openTaskCount: 0,
     focusTaskId: 't1',
     usedMinutes: 0,
     remainingMinutes: 24 * 60,
@@ -108,9 +207,42 @@ const data: DashboardData = {
   ],
 };
 
+/**
+ * The dashboard is YOUR day, so only tasks you own come back. The store also
+ * holds other people's tasks — Sheet view reads the whole set through
+ * listAllTasks() — and without this filter they would turn up under
+ * Today's "For you" list.
+ *
+ * openTaskCount is DERIVED here rather than stored. It used to be a literal
+ * that createTask incremented, which meant it only stayed correct as long as
+ * every path that changed a status remembered to adjust it; setProgress(100)
+ * did not, so completing a task left the count one too high.
+ */
 export async function getDashboard(): Promise<DashboardData> {
   await wait(LATENCY_MS);
-  return { ...data, tasks: tasks.map((t) => ({ ...t })) };
+
+  const own = tasks.filter((task) => task.owner === data.summary.userName);
+
+  return {
+    ...data,
+    summary: {
+      ...data.summary,
+      openTaskCount: own.filter((task) => task.status !== 'completed').length,
+    },
+    tasks: own.map((t) => ({ ...t })),
+  };
+}
+
+/** Every task in the organisation, whoever owns it — Sheet view's source. */
+export async function listAllTasks(): Promise<Task[]> {
+  await wait(LATENCY_MS);
+  return tasks.map((t) => ({ ...t }));
+}
+
+/** The department list on its own, for the organisation tree. */
+export async function listDepartments(): Promise<Department[]> {
+  await wait(LATENCY_MS);
+  return data.departments.map((d) => ({ ...d }));
 }
 
 export async function getTask(id: string): Promise<Task> {
@@ -152,7 +284,7 @@ export async function createTask(input: TaskInput): Promise<Task> {
   };
 
   tasks = [...tasks, created];
-  data.summary.openTaskCount += 1;
+  // No openTaskCount bookkeeping: getDashboard derives it from the store.
   return { ...created };
 }
 

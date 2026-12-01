@@ -11,16 +11,10 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge } from '@/components/ui';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { formatClock, formatDate } from '@/lib/format';
+import { TASK_STATUS } from '@/lib/tasks';
 import { colors } from '@/theme';
 import { MAX_FONT_SCALE, useResponsive } from '@/theme/responsive';
 import type { Task } from '@/types';
-
-const STATUS: Record<Task['status'], { label: string; tone: 'neutral' | 'primary' | 'success' }> =
-  {
-    new: { label: 'New', tone: 'neutral' },
-    in_process: { label: 'In process', tone: 'primary' },
-    completed: { label: 'Completed', tone: 'success' },
-  };
 
 export function TaskCard({
   task,
@@ -33,7 +27,7 @@ export function TaskCard({
 }) {
   const r = useResponsive();
   const seconds = useElapsedSeconds(task.loggedSeconds ?? 0, task.isRunning);
-  const status = STATUS[task.status];
+  const status = TASK_STATUS[task.status];
   const isDone = task.status === 'completed';
 
   return (

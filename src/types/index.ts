@@ -9,3 +9,6 @@ export type * from './request';
 export type * from './chat';
 export type * from './history';
 export type * from './schedule';
+export type * from './report';
+export type * from './team';
+export type * from './organisation';

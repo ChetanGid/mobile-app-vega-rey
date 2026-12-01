@@ -148,6 +148,19 @@ export function formatMinutes(totalMinutes: number): string {
   return `${hours}h ${mins}m`;
 }
 
+/**
+ * "10 Dec" — day and month only.
+ *
+ * For fixed-width columns where formatDate's "10 Dec 2026" would be clipped.
+ * The year is dropped rather than abbreviated, because a truncated year
+ * ("10 Dec 20…") is worse than no year at all.
+ */
+export function formatDayMonth(iso: string, locale = 'en-GB'): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+    new Date(iso),
+  );
+}
+
 /** "Saturday 28 Nov" */
 export function formatDayHeading(iso: string, locale = 'en-GB'): string {
   return new Intl.DateTimeFormat(locale, {

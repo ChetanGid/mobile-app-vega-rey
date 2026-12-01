@@ -7,7 +7,7 @@
  *
  * Delete alongside the other src/api/mock*.ts files once the Node API exists.
  */
-import type { AssignGapPayload, DayRollup, HistoryDay } from '@/types';
+import type { AssignGapPayload, DayRollup, HistoryDay, HistoryEntry } from '@/types';
 import type { CategoryKey } from '@/theme';
 import { CATEGORY_LABELS } from '@/lib/categories';
 
@@ -30,6 +30,88 @@ function isWeekend(iso: string): boolean {
   const day = new Date(iso).getDay();
   return day === 0 || day === 6;
 }
+
+/**
+ * Days 4–29, generated rather than hand-written.
+ *
+ * Reports aggregates THIS store (see mockReports), so a 30-day report needs 30
+ * days behind it or most of its chart is zero. Twenty-six more literal days
+ * would be ~400 lines of noise.
+ *
+ * It is deterministic — a pure function of the day index, with no Math.random
+ * anywhere — because the screen tests assert on what it produces, and a
+ * randomised fixture would fail roughly one run in five with no code change.
+ */
+const WORK_PATTERN = [540, 600, 660, 480, 645, 510, 570];
+const SLEEP_PATTERN = [480, 450, 435, 465, 420, 495, 510];
+
+function generatedDay(daysAgo: number): HistoryDay {
+  const date = isoDay(daysAgo);
+  const index = daysAgo % 7;
+  const isWorkingDay = !isWeekend(date);
+
+  const entries: HistoryEntry[] = [];
+
+  if (isWorkingDay) {
+    entries.push({
+      id: `hg${daysAgo}w`,
+      categoryKey: 'work',
+      title: daysAgo % 3 === 0 ? 'Billing export API' : 'Native Vega Rey',
+      range: '09:00 → 18:00',
+      minutes: WORK_PATTERN[index] ?? 540,
+      isRunning: false,
+    });
+  }
+
+  entries.push({
+    id: `hg${daysAgo}s`,
+    categoryKey: 'sleep',
+    title: 'Sleep',
+    range: '23:00 → 07:00',
+    minutes: SLEEP_PATTERN[index] ?? 480,
+    isRunning: false,
+  });
+
+  // Staggered on different moduli so the mix varies day to day instead of
+  // every day looking identical.
+  if (daysAgo % 4 === 0) {
+    entries.push({
+      id: `hg${daysAgo}p`,
+      categoryKey: 'personal',
+      title: 'Personal',
+      range: '18:30 → 20:00',
+      minutes: 90,
+      isRunning: false,
+    });
+  }
+  if (daysAgo % 5 === 0) {
+    entries.push({
+      id: `hg${daysAgo}h`,
+      categoryKey: 'health',
+      title: 'Health',
+      range: '07:15 → 08:00',
+      minutes: 45,
+      isRunning: false,
+    });
+  }
+  if (daysAgo % 6 === 0) {
+    entries.push({
+      id: `hg${daysAgo}e`,
+      categoryKey: 'entertainment',
+      title: 'Entertainment',
+      range: '21:00 → 22:30',
+      minutes: 90,
+      isRunning: false,
+    });
+  }
+
+  return { date, isWorkingDay, entries };
+}
+
+/** Days 4 through 29 inclusive. */
+const GENERATED_DAYS: HistoryDay[] = Array.from({ length: 26 }, (_unused, offset) =>
+  generatedDay(offset + 4),
+);
 
 let days: HistoryDay[] = [
   {
@@ -112,6 +194,7 @@ let days: HistoryDay[] = [
       },
     ],
   },
+  ...GENERATED_DAYS,
 ];
 
 let nextId = 8;
