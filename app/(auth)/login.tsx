@@ -61,7 +61,15 @@ export default function LoginScreen() {
           resizes, so it measures no change and pads by nothing. See the note
           in app/chat.tsx and src/hooks/useKeyboardHeight.ts.
         */}
-        <View style={{ flex: 1, paddingBottom: keyboardHeight }}>
+        <View
+          style={{
+            flex: 1,
+            // Keyboard + bottom inset: Android measures the keyboard from the
+            // top of the navigation bar, and this view runs behind it. See the
+            // longer note in app/chat.tsx.
+            paddingBottom: keyboardHeight > 0 ? keyboardHeight + r.insetBottom : 0,
+          }}
+        >
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{

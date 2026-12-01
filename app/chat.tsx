@@ -105,14 +105,24 @@ export default function ChatScreen() {
   return (
     <RequireAuth>
       {/*
-        paddingBottom shrinks this view by exactly the keyboard's height, so
-        the composer — its last child — lands on top of the keyboard. The
-        reported height spans from the bottom of the window, which under
-        edge-to-edge includes the navigation bar, so the composer drops its own
-        safe-area inset while the keyboard is up (see Composer).
+        paddingBottom = keyboard + bottom inset, and BOTH terms are needed.
+
+        Android reports endCoordinates.height as the keyboard alone, measured
+        from the TOP of the navigation bar — the keyboard sits above it. Under
+        edge-to-edge this view extends behind that nav bar, all the way to the
+        bottom of the window. Padding by the keyboard height alone therefore
+        leaves the composer short by exactly the nav bar, which is what a
+        device showed: its top edge visible, the rest behind the keys.
+
+        The composer drops its own safe-area inset while the keyboard is up
+        (see Composer), so the inset is counted here once, not twice.
       */}
       <View
-        style={{ flex: 1, backgroundColor: colors.canvas, paddingBottom: keyboardHeight }}
+        style={{
+          flex: 1,
+          backgroundColor: colors.canvas,
+          paddingBottom: keyboardHeight > 0 ? keyboardHeight + r.insetBottom : 0,
+        }}
       >
         <View
           className="border-b border-border bg-background"
