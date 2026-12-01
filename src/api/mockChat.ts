@@ -5,7 +5,7 @@
  *
  * Delete alongside the other src/api/mock*.ts files once the Node API exists.
  */
-import type { ChatThread } from '@/types';
+import type { ChatThread, ChatThreadSummary } from '@/types';
 
 const LATENCY_MS = 300;
 
@@ -91,4 +91,62 @@ export async function markThreadRead(): Promise<ChatThread> {
   await wait(100);
   thread = { ...thread, unreadCount: 0 };
   return getThread();
+}
+
+/**
+ * The inbox. Only the first row is a real thread — the rest are previews with
+ * no message history, which is exactly why ChatThreadSummary exists separately
+ * from ChatThread: the list must not have to carry every thread's messages.
+ */
+const OTHER_THREADS: ChatThreadSummary[] = [
+  {
+    id: 'c2',
+    name: 'Eman Rey',
+    kind: 'person',
+    preview: 'You: Friday works. I will update the plan.',
+    lastMessageAt: hoursAgo(25),
+    unreadCount: 0,
+  },
+  {
+    id: 'c3',
+    name: 'Finance & Treasury',
+    kind: 'department',
+    preview: 'We need the API access before Thursday.',
+    lastMessageAt: hoursAgo(27),
+    unreadCount: 0,
+  },
+  {
+    id: 'c4',
+    name: 'Operations',
+    kind: 'department',
+    preview: 'You: Devices are provisioned, closing the request.',
+    lastMessageAt: hoursAgo(72),
+    unreadCount: 0,
+  },
+  {
+    id: 'c5',
+    name: 'Legal & Compliance',
+    kind: 'department',
+    preview: 'Draft agreement is attached for review.',
+    lastMessageAt: hoursAgo(24 * 8),
+    unreadCount: 0,
+  },
+];
+
+export async function listThreads(): Promise<ChatThreadSummary[]> {
+  await wait(LATENCY_MS);
+
+  const last = thread.messages[thread.messages.length - 1];
+  const current: ChatThreadSummary = {
+    id: thread.id,
+    name: thread.name,
+    kind: 'department',
+    // Derived from the live thread so the inbox cannot show a stale preview
+    // after a message is sent.
+    preview: last ? `${last.isMine ? 'You' : last.authorName}: ${last.text}` : 'No messages yet',
+    lastMessageAt: last ? last.sentAt : new Date().toISOString(),
+    unreadCount: thread.unreadCount,
+  };
+
+  return [current, ...OTHER_THREADS.map((t) => ({ ...t }))];
 }

@@ -7,7 +7,13 @@
 import { api } from './client';
 import { env } from '@/config/env';
 import * as mock from './mockDashboard';
-import type { CloseDayPayload, DashboardData, DayClosure, Task } from '@/types';
+import type {
+  CloseDayPayload,
+  DashboardData,
+  DayClosure,
+  Task,
+  TaskInput,
+} from '@/types';
 
 export function getDashboard(): Promise<DashboardData> {
   if (env.mockApi) return mock.getDashboard();
@@ -17,6 +23,11 @@ export function getDashboard(): Promise<DashboardData> {
 export function getTask(id: string): Promise<Task> {
   if (env.mockApi) return mock.getTask(id);
   return api.get<Task>(`/tasks/${id}`);
+}
+
+export function createTask(input: TaskInput): Promise<Task> {
+  if (env.mockApi) return mock.createTask(input);
+  return api.post<Task>('/tasks', input);
 }
 
 export function toggleTimer(id: string): Promise<Task> {

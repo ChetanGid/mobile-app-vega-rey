@@ -5,10 +5,33 @@
  *
  * Delete alongside the other src/api/mock*.ts files once the Node API exists.
  */
-import type { CloseDayPayload, DashboardData, DayClosure, Task } from '@/types';
+import type {
+  CloseDayPayload,
+  DashboardData,
+  DayClosure,
+  Task,
+  TaskInput,
+} from '@/types';
 
 const LATENCY_MS = 300;
 const MINUTES_PER_DAY = 24 * 60;
+
+/** Seed data uses t1 and t2, so new ids start after them. */
+let nextTaskId = 3;
+
+/** "14 days · Dec 1 → Dec 15" — the shape the seeded `plan` strings use. */
+function planFor(deadlineIso: string): string {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(deadlineIso);
+  end.setHours(0, 0, 0, 0);
+
+  const days = Math.max(0, Math.round((end.getTime() - start.getTime()) / 86_400_000));
+  const format = (date: Date) =>
+    new Intl.DateTimeFormat('en-GB', { month: 'short', day: 'numeric' }).format(date);
+
+  return `${days} days · ${format(start)} → ${format(end)}`;
+}
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -95,6 +118,42 @@ export async function getTask(id: string): Promise<Task> {
   const found = tasks.find((t) => t.id === id);
   if (!found) throw new Error(`No task with id ${id}`);
   return { ...found };
+}
+
+/**
+ * Creates a task. Everything the create payload does not carry is derived
+ * here rather than asked for: a new task is always 'new' at 0% with no timer,
+ * and `plan` is generated from today and the deadline in the same shape the
+ * existing seed data uses ("47 days · Oct 8 → Nov 23").
+ */
+export async function createTask(input: TaskInput): Promise<Task> {
+  await wait(LATENCY_MS);
+
+  const department =
+    data.departments.find((candidate) => candidate.id === input.departmentId)?.name ??
+    'Unknown department';
+
+  const created: Task = {
+    id: `t${nextTaskId++}`,
+    title: input.title,
+    priority: input.priority,
+    status: 'new',
+    owner: input.owner,
+    assignedBy: data.summary.userName,
+    headAgent: input.headAgent,
+    department,
+    pillar: input.pillar,
+    deadline: input.deadline,
+    plan: input.deadline ? planFor(input.deadline) : undefined,
+    progress: 0,
+    loggedSeconds: null,
+    isRunning: false,
+    commentCount: 0,
+  };
+
+  tasks = [...tasks, created];
+  data.summary.openTaskCount += 1;
+  return { ...created };
 }
 
 export async function toggleTimer(id: string): Promise<Task> {

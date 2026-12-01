@@ -7,3 +7,5 @@ export type * from './tracker';
 export type * from './notification';
 export type * from './request';
 export type * from './chat';
+export type * from './history';
+export type * from './schedule';

@@ -1,7 +1,7 @@
 /** Dashboard data + the mutations the Today screen can fire. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as dashboardApi from '@/api/dashboard';
-import type { CloseDayPayload, DashboardData } from '@/types';
+import type { CloseDayPayload, DashboardData, TaskInput } from '@/types';
 
 const dashboardKey = ['dashboard', 'today'] as const;
 
@@ -51,6 +51,14 @@ export function useClockIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: dashboardApi.clockIn,
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: dashboardKey }),
+  });
+}
+
+export function useCreateTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TaskInput) => dashboardApi.createTask(input),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: dashboardKey }),
   });
 }

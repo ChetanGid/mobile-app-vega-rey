@@ -2,9 +2,18 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as chatApi from '@/api/chat';
-import type { ChatThread } from '@/types';
+import type { ChatThread, ChatThreadSummary } from '@/types';
 
 const chatKey = ['chat', 'current'] as const;
+const threadsKey = ['chat', 'threads'] as const;
+
+/** The inbox. Summaries only — no message history. */
+export function useChatThreads() {
+  return useQuery<ChatThreadSummary[]>({
+    queryKey: threadsKey,
+    queryFn: chatApi.listThreads,
+  });
+}
 
 export function useChatThread() {
   return useQuery<ChatThread>({
@@ -50,7 +59,11 @@ export function useSendMessage() {
     onError: (_error, _text, context) => {
       if (context?.previous) queryClient.setQueryData(chatKey, context.previous);
     },
-    onSuccess: (thread) => queryClient.setQueryData(chatKey, thread),
+    onSuccess: (thread) => {
+      queryClient.setQueryData(chatKey, thread);
+      // The inbox shows this thread's last message as its preview.
+      void queryClient.invalidateQueries({ queryKey: threadsKey });
+    },
   });
 }
 
@@ -68,6 +81,7 @@ export function useMarkThreadRead(unreadCount: number): void {
     if (unreadCount <= 0) return;
     void chatApi.markThreadRead().then((thread) => {
       queryClient.setQueryData(chatKey, thread);
+      void queryClient.invalidateQueries({ queryKey: threadsKey });
     });
   }, [unreadCount, queryClient]);
 }

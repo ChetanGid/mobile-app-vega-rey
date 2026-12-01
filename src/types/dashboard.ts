@@ -65,6 +65,24 @@ export type DashboardData = {
 };
 
 /**
+ * What is needed to create a task. The rest of `Task` is either derived
+ * (status, progress, loggedSeconds, isRunning, commentCount) or set by the
+ * server (id), so a create payload is deliberately much smaller than the
+ * resource it produces.
+ */
+export type TaskInput = {
+  title: string;
+  priority: Priority;
+  departmentId: string;
+  /** Who the work is assigned to. */
+  owner: string;
+  headAgent: string;
+  /** ISO date. Absent for a task with no deadline. */
+  deadline?: string;
+  pillar?: string;
+};
+
+/**
  * Closing a day is allowed with time still unaccounted for — the gap is
  * recorded rather than blocking the action. `assignCategory` is set only when
  * the user chose to attribute the remainder before closing.

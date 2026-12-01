@@ -10,7 +10,10 @@ export {
   useSetProgress,
   useClockIn,
   useCloseDay,
+  useCreateTask,
 } from './useDashboard';
+export { useHistory, useMonthRollups, useAssignGap } from './useHistory';
+export { useSchedule, useSaveSchedule } from './useSchedule';
 export { useElapsedSeconds } from './useElapsedSeconds';
 export {
   useNotifications,
@@ -26,6 +29,7 @@ export {
 } from './useRequests';
 export {
   useChatThread,
+  useChatThreads,
   useChatUnreadCount,
   useSendMessage,
   useMarkThreadRead,

@@ -20,4 +20,6 @@ export type DepartmentRequest = {
 export type RequestInput = {
   departmentId: string;
   subject: string;
+  /** Free text shown to the receiving department alongside the subject. */
+  details?: string;
 };
