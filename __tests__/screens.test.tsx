@@ -30,16 +30,27 @@ jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   const noop = jest.fn();
   return {
-    router: { push: noop, back: noop, replace: noop, navigate: noop },
+    router: {
+      push: noop,
+      back: noop,
+      replace: noop,
+      navigate: noop,
+      dismissTo: noop,
+    },
     useRouter: () => ({ push: noop, back: noop, replace: noop, navigate: noop }),
-    // Every dynamic route under test takes an id; t1 exists in the mock data.
-    useLocalSearchParams: () => ({ id: 't1' }),
+    // Read at CALL time, not when this factory runs, so each case can set the
+    // params its own dynamic route needs — /tasks/[id] wants a task id and
+    // /organisation/[id] wants an org node id, and one literal cannot be both.
+    useLocalSearchParams: () => mockRouteParams,
     useFocusEffect: noop,
     // A bare children passthrough would leave raw strings outside a <Text>.
     Link: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
     Redirect: () => null,
-    Stack: () => null,
-    Tabs: () => null,
+    // Stack.Screen, not just Stack: app/organisation/[id].tsx renders
+    // <Stack.Screen options={...} /> to set its own header title, and a bare
+    // function mock has no .Screen for JSX to resolve.
+    Stack: Object.assign(() => null, { Screen: () => null }),
+    Tabs: Object.assign(() => null, { Screen: () => null }),
   };
 });
 
@@ -76,6 +87,20 @@ import NewTaskScreen from '../app/new-task';
 import AddTrackerScreen from '../app/add-tracker';
 import CloseDayScreen from '../app/close-day';
 import TaskDetailScreen from '../app/tasks/[id]';
+import ReportsScreen from '../app/reports';
+import TeamLiveScreen from '../app/team-live';
+import SheetScreen from '../app/sheet';
+import OrganisationScreen from '../app/organisation/index';
+import OrganisationNodeScreen from '../app/organisation/[id]';
+
+/**
+ * Params the mocked useLocalSearchParams hands back. `let`, not a constant,
+ * because each dynamic route needs its own id — set per case below.
+ *
+ * The name has to begin with "mock" or babel-jest rejects the module factory
+ * above for referencing an out-of-scope variable.
+ */
+let mockRouteParams: Record<string, string> = { id: 't1' };
 
 /** Fixed insets, so useResponsive does not wait on a real measurement. */
 const METRICS = {
@@ -103,27 +128,49 @@ function Wrapper({ children }: { children: ReactNode }) {
 const renderScreen = (element: ReactElement) => render(<Wrapper>{element}</Wrapper>);
 
 describe('every screen mounts and loads', () => {
-  const cases: [string, ReactElement, string | RegExp][] = [
-    ['Today', <TodayScreen />, /Good morning/],
-    ['Team', <TeamScreen />, 'Departments'],
-    ['More', <MoreScreen />, 'Organisation'],
-    ['Calendar', <CalendarScreen />, /Tap a day|Accounted/],
-    ['Activity history', <HistoryScreen />, /logged/],
-    ['Chat inbox', <ChatsScreen />, 'Technology & AI'],
-    ['Chat thread', <ChatScreen />, /Can you take a look today/],
-    ['Working hours', <WorkingHoursScreen />, 'Scheduled each week'],
-    ['Notifications', <NotificationsScreen />, /unread|All caught up/],
-    ['Requests', <RequestsScreen />, /Incoming/],
-    ['New request', <NewRequestScreen />, 'To which department'],
-    ['New task', <NewTaskScreen />, 'Priority'],
-    ['Add tracker', <AddTrackerScreen />, 'Category'],
-    ['Close day', <CloseDayScreen />, /Accounted|unaccounted/],
-    ['Task detail', <TaskDetailScreen />, 'Native Vega Rey'],
+  /**
+   * [name, element, text that only appears once loaded, route params].
+   *
+   * Every row carries params even where the screen reads none. With `it.each`
+   * and an array table, jest binds exactly the values a row holds — so a
+   * three-value row against this four-parameter callback makes jest read the
+   * fourth parameter as a `done` callback and wait 15s for something that is
+   * never called. Uniform arity is not tidiness here; it is the difference
+   * between the suite passing and eighteen bogus timeouts.
+   */
+  const cases: [string, ReactElement, string | RegExp, Record<string, string>][] = [
+    ['Today', <TodayScreen />, /Good morning/, { id: 't1' }],
+    ['Team', <TeamScreen />, 'Departments', { id: 't1' }],
+    ['More', <MoreScreen />, 'Organisation chart', { id: 't1' }],
+    ['Calendar', <CalendarScreen />, /Tap a day|Accounted/, { id: 't1' }],
+    ['Activity history', <HistoryScreen />, /logged/, { id: 't1' }],
+    ['Chat inbox', <ChatsScreen />, 'Technology & AI', { id: 't1' }],
+    ['Chat thread', <ChatScreen />, /Can you take a look today/, { id: 't1' }],
+    ['Working hours', <WorkingHoursScreen />, 'Scheduled each week', { id: 't1' }],
+    ['Notifications', <NotificationsScreen />, /unread|All caught up/, { id: 't1' }],
+    ['Requests', <RequestsScreen />, /Incoming/, { id: 't1' }],
+    ['New request', <NewRequestScreen />, 'To which department', { id: 't1' }],
+    ['New task', <NewTaskScreen />, 'Priority', { id: 't1' }],
+    ['Add tracker', <AddTrackerScreen />, 'Category', { id: 't1' }],
+    ['Close day', <CloseDayScreen />, /Accounted|unaccounted/, { id: 't1' }],
+    ['Task detail', <TaskDetailScreen />, 'Native Vega Rey', { id: 't1' }],
+
+    // Round 3.
+    ['Reports', <ReportsScreen />, 'Work per day', { id: 't1' }],
+    ['Team Live', <TeamLiveScreen />, 'Clocked in now', { id: 't1' }],
+    // A row from the grid, not a column header: the header renders from a
+    // constant and would be there even if no task ever arrived.
+    ['Sheet view', <SheetScreen />, 'Billing export API', { id: 't1' }],
+    ['Organisation', <OrganisationScreen />, 'Finance & Governance', { id: 't1' }],
+    // A company, so the screen has children to list rather than taking the
+    // leaf branch.
+    ['Organisation node', <OrganisationNodeScreen />, 'Vega Rey Technologies', { id: 'm1' }],
   ];
 
   it.each(cases)(
     '%s renders its loaded content',
-    async (_name, element, expected) => {
+    async (_name, element, expected, params) => {
+      mockRouteParams = params;
       const view = await renderScreen(element);
       // findAllByText, not findByText: several of these screens repeat the
       // matched copy once per row (a day card, a request), and the single

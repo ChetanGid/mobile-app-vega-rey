@@ -82,6 +82,27 @@ export default function RootLayout() {
                 name="new-task"
                 options={{ presentation: 'modal', headerShown: true, title: 'New task' }}
               />
+
+              <Stack.Screen name="reports" options={{ headerShown: true, title: 'Reports' }} />
+              <Stack.Screen
+                name="team-live"
+                options={{ headerShown: true, title: 'Team Live' }}
+              />
+              <Stack.Screen name="sheet" options={{ headerShown: true, title: 'Sheet view' }} />
+              {/*
+                Two routes for one hierarchy: the root level and every level
+                below it. "organisation/[id]" sets its own title from the node
+                it renders (see that file), so the title here is only the
+                fallback before it mounts.
+              */}
+              <Stack.Screen
+                name="organisation/index"
+                options={{ headerShown: true, title: 'Organisation' }}
+              />
+              <Stack.Screen
+                name="organisation/[id]"
+                options={{ headerShown: true, title: 'Organisation' }}
+              />
             </Stack>
           </AuthProvider>
         </QueryClientProvider>

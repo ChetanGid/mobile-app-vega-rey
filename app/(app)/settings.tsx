@@ -26,20 +26,27 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: 'Organisation',
     rows: [
-      { label: 'Industries' },
-      { label: 'Ministers' },
-      { label: 'Companies' },
-      { label: 'Departments' },
-      { label: 'Employees' },
+      /*
+       * One row, not five. Industries, Ministers, Companies, Departments and
+       * Employees were five menu entries, but they are the five DEPTHS of one
+       * hierarchy rather than five lists — so they are one drill-down,
+       * and five near-identical list screens never had to be built.
+       */
+      {
+        label: 'Organisation chart',
+        hint: 'Industries → companies → departments → people',
+        href: '/organisation',
+      },
     ],
   },
   {
     title: 'Work',
     rows: [
       { label: 'Calendar', href: '/calendar' },
+      { label: 'Reports', hint: 'Work per day, and where the time went', href: '/reports' },
+      { label: 'Team Live', hint: 'Who is clocked in right now', href: '/team-live' },
+      { label: 'Sheet view', hint: 'Every task as a sortable grid', href: '/sheet' },
       { label: 'Pillars' },
-      { label: 'Team Live' },
-      { label: 'Google Sheet view' },
     ],
   },
   {
@@ -90,14 +97,24 @@ function ListGroup({ title, rows }: { title: string; rows: Row[] }) {
                 minHeight: Math.max(52, r.controlHeight + 6),
               }}
             >
-              <Text
-                className={`text-body ${available ? 'text-text' : 'text-text-muted'}`}
-                style={{ flex: 1 }}
-                numberOfLines={2}
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-              >
-                {row.label}
-              </Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  className={`text-body ${available ? 'text-text' : 'text-text-muted'}`}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                >
+                  {row.label}
+                </Text>
+                {Boolean(row.hint) && (
+                  <Text
+                    className="text-caption text-text-muted"
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  >
+                    {row.hint}
+                  </Text>
+                )}
+              </View>
               {Boolean(row.badge) && <Badge label={row.badge as string} tone="danger" />}
               {available ? (
                 <Text className="text-body text-text-muted" maxFontSizeMultiplier={MAX_FONT_SCALE}>
