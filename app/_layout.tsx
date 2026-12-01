@@ -63,6 +63,25 @@ export default function RootLayout() {
               <Stack.Screen name="requests" options={{ headerShown: true, title: 'Requests' }} />
               <Stack.Screen name="chat" options={{ headerShown: true, title: 'Chat' }} />
               <Stack.Screen name="tasks/[id]" options={{ headerShown: true, title: 'Task' }} />
+
+              <Stack.Screen name="calendar" options={{ headerShown: true, title: 'Calendar' }} />
+              <Stack.Screen
+                name="history"
+                options={{ headerShown: true, title: 'Activity history' }}
+              />
+              <Stack.Screen name="chats" options={{ headerShown: true, title: 'Chat' }} />
+              <Stack.Screen
+                name="working-hours"
+                options={{ headerShown: true, title: 'Working hours' }}
+              />
+              <Stack.Screen
+                name="new-request"
+                options={{ presentation: 'modal', headerShown: true, title: 'New request' }}
+              />
+              <Stack.Screen
+                name="new-task"
+                options={{ presentation: 'modal', headerShown: true, title: 'New task' }}
+              />
             </Stack>
           </AuthProvider>
         </QueryClientProvider>

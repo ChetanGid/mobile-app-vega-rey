@@ -11,7 +11,6 @@
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Badge, Screen, ScreenCenter, SectionHeader } from '@/components/ui';
-import { useCreateRequest } from '@/hooks';
 import { useDashboard } from '@/hooks/useDashboard';
 import { colors } from '@/theme';
 import { MAX_FONT_SCALE, useResponsive } from '@/theme/responsive';
@@ -20,7 +19,6 @@ export default function TeamScreen() {
   const r = useResponsive();
   const router = useRouter();
   const { data, isPending, isRefetching, refetch } = useDashboard();
-  const createRequest = useCreateRequest();
 
   if (isPending || !data) {
     return (
@@ -76,21 +74,10 @@ export default function TeamScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Send a request to ${department.name}`}
-              accessibilityState={{ disabled: createRequest.isPending }}
-              disabled={createRequest.isPending}
               hitSlop={6}
-              onPress={() =>
-                createRequest.mutate(
-                  {
-                    departmentId: department.id,
-                    // Placeholder subject: there is no compose screen yet, so
-                    // the request is created and the user is taken to the list
-                    // to see it. A compose step is the obvious next addition.
-                    subject: `Request from Technology & AI`,
-                  },
-                  { onSuccess: () => router.push('/requests') },
-                )
-              }
+              // Opens the compose screen rather than firing a request with a
+              // placeholder subject, which is what this did before.
+              onPress={() => router.push('/new-request')}
               className="items-center justify-center rounded-lg bg-surface active:opacity-70"
               style={{
                 paddingHorizontal: 14,

@@ -173,6 +173,138 @@ describe('with MOCK_API on', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('every history endpoint avoids the network', async () => {
+    mockConstants(true);
+    const historyApi = require('@/api/history');
+
+    const days = await historyApi.listHistory();
+    expect(days.length).toBeGreaterThan(0);
+
+    const now = new Date();
+    const rollups = await historyApi.getMonthRollups(now.getFullYear(), now.getMonth());
+    // A full month of cells, with no holes for days that have no entries.
+    expect(rollups).toHaveLength(
+      new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
+    );
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('assignGap fills a working day to 24h and leaves rest days alone', async () => {
+    mockConstants(true);
+    const historyApi = require('@/api/history');
+
+    const before = await historyApi.listHistory();
+    const workingDay = before.filter((d: { isWorkingDay: boolean }) => d.isWorkingDay)[0];
+    const loggedBefore = workingDay.entries.reduce(
+      (sum: number, e: { minutes: number }) => sum + e.minutes,
+      0,
+    );
+    expect(loggedBefore).toBeLessThan(24 * 60);
+
+    const after = await historyApi.assignGap({
+      date: workingDay.date,
+      categoryKey: 'sleep',
+    });
+    const updated = after.filter((d: { date: string }) => d.date === workingDay.date)[0];
+    const loggedAfter = updated.entries.reduce(
+      (sum: number, e: { minutes: number }) => sum + e.minutes,
+      0,
+    );
+
+    expect(loggedAfter).toBe(24 * 60);
+    expect(updated.entries[updated.entries.length - 1].fromGap).toBe(true);
+
+    // Assigning twice must not add a second zero-minute span.
+    const again = await historyApi.assignGap({
+      date: workingDay.date,
+      categoryKey: 'personal',
+    });
+    const twice = again.filter((d: { date: string }) => d.date === workingDay.date)[0];
+    expect(twice.entries).toHaveLength(updated.entries.length);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('every schedule endpoint avoids the network', async () => {
+    mockConstants(true);
+    const scheduleApi = require('@/api/schedule');
+
+    const schedule = await scheduleApi.getSchedule();
+    expect(schedule.week.mon.isWorkingDay).toBe(true);
+    expect(schedule.week.sat.isWorkingDay).toBe(false);
+    expect(schedule.departmentWorkingDays).toEqual(['mon', 'tue', 'wed', 'thu', 'fri']);
+
+    const edited = { ...schedule.week, sat: { isWorkingDay: true, start: 600, end: 840 } };
+    const saved = await scheduleApi.saveSchedule(edited);
+    expect(saved.week.sat.isWorkingDay).toBe(true);
+    // The department's days are not writable from here.
+    expect(saved.departmentWorkingDays).toEqual(['mon', 'tue', 'wed', 'thu', 'fri']);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('the chat inbox derives its preview from the live thread', async () => {
+    mockConstants(true);
+    const chatApi = require('@/api/chat');
+
+    const threads = await chatApi.listThreads();
+    expect(threads.length).toBeGreaterThan(1);
+    expect(threads[0].unreadCount).toBe(3);
+
+    await chatApi.sendMessage('On it');
+    const after = await chatApi.listThreads();
+    expect(after[0].preview).toBe('You: On it');
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('createTask derives status, progress and the plan string', async () => {
+    mockConstants(true);
+    const dashboardApi = require('@/api/dashboard');
+
+    const deadline = new Date();
+    deadline.setHours(0, 0, 0, 0);
+    deadline.setDate(deadline.getDate() + 14);
+
+    const created = await dashboardApi.createTask({
+      title: 'Wire up the Node API',
+      priority: 'P2',
+      departmentId: 'd1',
+      owner: 'Chetan Kumar',
+      headAgent: 'Chetan Kumar',
+      deadline: deadline.toISOString(),
+    });
+
+    expect(created.status).toBe('new');
+    expect(created.progress).toBe(0);
+    expect(created.isRunning).toBe(false);
+    expect(created.loggedSeconds).toBeNull();
+    expect(created.department).toBe('Technology & AI');
+    expect(created.plan).toContain('14 days · ');
+
+    const data = await dashboardApi.getDashboard();
+    expect(data.tasks.some((t: { id: string }) => t.id === created.id)).toBe(true);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('createTask with no deadline generates no plan', async () => {
+    mockConstants(true);
+    const dashboardApi = require('@/api/dashboard');
+
+    const created = await dashboardApi.createTask({
+      title: 'Unscheduled work',
+      priority: 'P3',
+      departmentId: 'd1',
+      owner: 'Chetan Kumar',
+      headAgent: 'Chetan Kumar',
+    });
+
+    expect(created.deadline).toBeUndefined();
+    expect(created.plan).toBeUndefined();
+  });
+
   it('closeDay attributes the remainder to the chosen category', async () => {
     mockConstants(true);
     const dashboardApi = require('@/api/dashboard');

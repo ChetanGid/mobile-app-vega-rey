@@ -36,7 +36,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: 'Work',
     rows: [
-      { label: 'Calendar' },
+      { label: 'Calendar', href: '/calendar' },
       { label: 'Pillars' },
       { label: 'Team Live' },
       { label: 'Google Sheet view' },
@@ -45,14 +45,15 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: 'Activity',
     rows: [
-      { label: 'Chat', href: '/chat' },
+      // The inbox, not the thread — /chat is reached from a row in there.
+      { label: 'Chat', href: '/chats' },
       { label: 'Requests', href: '/requests' },
-      { label: 'Activity history' },
+      { label: 'Activity history', href: '/history' },
     ],
   },
   {
     title: 'Settings',
-    rows: [{ label: 'Designations' }, { label: 'Working hours' }],
+    rows: [{ label: 'Designations' }, { label: 'Working hours', href: '/working-hours' }],
   },
 ];
 

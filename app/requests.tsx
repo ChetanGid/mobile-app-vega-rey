@@ -4,8 +4,9 @@
  * On the root stack so it gets a back button — see notifications.tsx.
  */
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { ScreenCenter, Segmented, StackScreen } from '@/components/ui';
+import { Button, ScreenCenter, Segmented, StackScreen } from '@/components/ui';
 import { RequestCard } from '@/components/requests';
 import { RequireAuth } from '@/auth';
 import { useRequests, useRespondToRequest } from '@/hooks';
@@ -60,6 +61,12 @@ export default function RequestsScreen() {
             },
             { value: 'outgoing', label: 'Outgoing' },
           ]}
+        />
+
+        <Button
+          label="+ New request"
+          variant="secondary"
+          onPress={() => router.push('/new-request')}
         />
 
         {visible.length === 0 ? (

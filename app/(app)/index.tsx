@@ -22,7 +22,7 @@ import {
   TaskCard,
   TimeBreakdown,
 } from '@/components/dashboard';
-import { Card, Screen, ScreenCenter, SectionHeader } from '@/components/ui';
+import { Button, Card, Screen, ScreenCenter, SectionHeader } from '@/components/ui';
 import { useClockIn, useDashboard, useToggleTimer } from '@/hooks/useDashboard';
 import { useUnreadCount } from '@/hooks/useNotifications';
 import { colors } from '@/theme';
@@ -136,19 +136,30 @@ export default function TodayScreen() {
         />
       </View>
 
-      {otherTasks.length > 0 && (
-        <View style={{ gap: r.gap }}>
-          <SectionHeader
-            title="For you"
-            caption={`${summary.openTaskCount} open`}
-            actionLabel="All tasks"
-            onAction={() => router.push('/(app)/activities')}
-          />
+      <View style={{ gap: r.gap }}>
+        <SectionHeader
+          title="For you"
+          caption={`${summary.openTaskCount} open`}
+          actionLabel="All tasks"
+          onAction={() => router.push('/(app)/activities')}
+        />
+        {otherTasks.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: r.gap }}>
             {otherTasks.map(renderTask)}
           </View>
-        </View>
-      )}
+        )}
+        {/*
+          "New task" sits here rather than on the Tasks tab because that tab
+          lists ACTIVITIES, not tasks — a create button there would make the
+          wrong resource. Tasks are shown on this screen, so this is where one
+          is made.
+        */}
+        <Button
+          label="+ New task"
+          variant="secondary"
+          onPress={() => router.push('/new-task')}
+        />
+      </View>
     </Screen>
   );
 }
