@@ -15,6 +15,7 @@ export {
 export { useHistory, useMonthRollups, useAssignGap } from './useHistory';
 export { useSchedule, useSaveSchedule } from './useSchedule';
 export { useElapsedSeconds } from './useElapsedSeconds';
+export { useKeyboardHeight } from './useKeyboardHeight';
 export {
   useNotifications,
   useUnreadCount,

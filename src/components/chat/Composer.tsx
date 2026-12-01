@@ -28,9 +28,9 @@ export function Composer({
   const canSend = value.trim().length > 0 && !disabled;
 
   // The bottom safe-area inset clears the home indicator / gesture bar. While
-  // the keyboard is up it covers that area anyway, and the parent
-  // KeyboardAvoidingView has already pushed this view clear — keeping the
-  // inset as well leaves a visible band of empty canvas above the keyboard.
+  // the keyboard is up it covers that area anyway, and the screen has already
+  // padded itself by the full keyboard height — keeping the inset as well
+  // would leave a band of empty canvas between this and the keys.
   const [keyboardUp, setKeyboardUp] = useState(false);
   useEffect(() => {
     const shown = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));

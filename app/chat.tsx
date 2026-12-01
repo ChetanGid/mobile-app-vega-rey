@@ -2,28 +2,27 @@
  * Department chat thread, pushed from the Chat inbox.
  *
  * ---------------------------------------------------------------------------
- * KEYBOARD: `behavior` MUST be set on BOTH platforms
+ * KEYBOARD: padded by hand, NOT by KeyboardAvoidingView
  * ---------------------------------------------------------------------------
- * This screen previously used `behavior={Platform.OS === 'ios' ? 'padding' :
- * undefined}`, the old React Native idiom from when Android resized its own
- * window. On a real device the composer simply vanished under the keyboard.
+ * Two attempts failed on a real Android device before this one:
  *
- * Expo's keyboard-handling guide states why: "On Android, Expo apps are
- * edge-to-edge, so the window no longer resizes for the keyboard", and "A view
- * without a `behavior` stays under the keyboard." Its instruction is to "Set a
- * `behavior` on both platforms", where "`padding` usually works best".
+ *  1. `behavior={Platform.OS === 'ios' ? 'padding' : undefined}` — the old RN
+ *     idiom. Android got `undefined`, and Expo's guide is explicit that "A
+ *     view without a `behavior` stays under the keyboard."
+ *  2. `behavior="padding"` on both platforms, which is what that same guide
+ *     recommends. The composer still did not move.
  *
- * So: `behavior="padding"`, unconditionally. No `keyboardVerticalOffset` is
- * needed because this view's top edge already sits below the native header, so
- * the keyboard inset it must clear is measured from the same origin.
+ * The reason (2) fails is Android edge-to-edge: "the window no longer resizes
+ * for the keyboard", so KeyboardAvoidingView's measurement of the space left
+ * never changes and it pads by nothing. It is measuring the wrong thing, and
+ * no `behavior` value fixes that.
  *
- * Do NOT pair this with `android.softwareKeyboardLayoutMode: "pan"` in
- * app.config.ts — the same guide warns the input then moves up twice. The
- * default ("resize") is what this expects.
+ * So the keyboard height is read straight from the Keyboard events by
+ * useKeyboardHeight() and applied as padding here. The arithmetic is ours and
+ * it is the same on both platforms.
  *
- * react-native-keyboard-controller would also solve it, but it "is not
- * included in Expo Go", so adopting it would force everyone onto a development
- * build for one screen.
+ * react-native-keyboard-controller is the proper library answer, but it "is
+ * not included in Expo Go" and would force a development build for one screen.
  * ---------------------------------------------------------------------------
  *
  * Not a StackScreen: a thread is bottom-anchored with a composer pinned under
@@ -33,7 +32,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
-  KeyboardAvoidingView,
   ScrollView,
   Text,
   View,
@@ -42,7 +40,12 @@ import {
 import { Composer, DayDivider, MessageBubble } from '@/components/chat';
 import { ScreenCenter } from '@/components/ui';
 import { RequireAuth } from '@/auth';
-import { useChatThread, useMarkThreadRead, useSendMessage } from '@/hooks';
+import {
+  useChatThread,
+  useKeyboardHeight,
+  useMarkThreadRead,
+  useSendMessage,
+} from '@/hooks';
 import { formatDayLabel, isNewDay } from '@/lib/format';
 import { colors } from '@/theme';
 import { useResponsive } from '@/theme/responsive';
@@ -53,6 +56,7 @@ export default function ChatScreen() {
   // ScrollViewInstance, not ScrollView: under React 19 types the component is
   // a function type, so useRef<ScrollView> has no scrollToEnd on it.
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const keyboardHeight = useKeyboardHeight();
   const { data: thread, isPending, error } = useChatThread();
   const send = useSendMessage();
 
@@ -100,7 +104,16 @@ export default function ChatScreen() {
 
   return (
     <RequireAuth>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior="padding">
+      {/*
+        paddingBottom shrinks this view by exactly the keyboard's height, so
+        the composer — its last child — lands on top of the keyboard. The
+        reported height spans from the bottom of the window, which under
+        edge-to-edge includes the navigation bar, so the composer drops its own
+        safe-area inset while the keyboard is up (see Composer).
+      */}
+      <View
+        style={{ flex: 1, backgroundColor: colors.canvas, paddingBottom: keyboardHeight }}
+      >
         <View
           className="border-b border-border bg-background"
           style={{ paddingHorizontal: r.gutter, paddingVertical: 8 }}
@@ -148,7 +161,7 @@ export default function ChatScreen() {
           onSend={submit}
           placeholder={`Message ${thread.name}`}
         />
-      </KeyboardAvoidingView>
+      </View>
     </RequireAuth>
   );
 }

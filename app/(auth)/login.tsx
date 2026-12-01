@@ -22,10 +22,11 @@
  *    and light border both disappear into the artwork.
  */
 import { Link } from "expo-router";
-import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackground } from "@/components/auth";
 import { Button, Input } from "@/components/ui";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useLoginForm } from "@/hooks/useLoginForm";
 import { MAX_FONT_SCALE, useResponsive } from "@/theme/responsive";
 import { colors } from "@/theme";
@@ -34,6 +35,7 @@ const FORM_MAX_WIDTH = 420;
 
 export default function LoginScreen() {
   const r = useResponsive();
+  const keyboardHeight = useKeyboardHeight();
   const {
     email,
     password,
@@ -54,13 +56,12 @@ export default function LoginScreen() {
           No backgroundColor: it would paint over AuthBackground. */}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         {/*
-          `behavior` must be set on BOTH platforms. Expo's keyboard-handling
-          guide: "On Android, Expo apps are edge-to-edge, so the window no
-          longer resizes for the keyboard", and "A view without a `behavior`
-          stays under the keyboard." The old iOS-only form left Android fields
-          hidden behind the keyboard. See the long note in app/chat.tsx.
+          Padded by hand rather than with KeyboardAvoidingView, which does not
+          move anything on Android under edge-to-edge — the window no longer
+          resizes, so it measures no change and pads by nothing. See the note
+          in app/chat.tsx and src/hooks/useKeyboardHeight.ts.
         */}
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <View style={{ flex: 1, paddingBottom: keyboardHeight }}>
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{
@@ -159,7 +160,7 @@ export default function LoginScreen() {
               </Link>
             </View>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
       </SafeAreaView>
     </View>
   );
