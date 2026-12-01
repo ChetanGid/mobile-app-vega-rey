@@ -16,7 +16,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Chip, Segmented, Slider, Stepper } from '@/components/ui';
 import { CATEGORIES, GAP_CATEGORIES } from '@/lib/categories';
-import { formatTime } from '@/lib/format';
+import { formatDayLabel, formatTime, isNewDay } from '@/lib/format';
 
 describe('<Segmented />', () => {
   const options = [
@@ -157,6 +157,45 @@ describe('category options', () => {
       'personal',
       'other',
     ]);
+  });
+});
+
+describe('formatDayLabel / isNewDay', () => {
+  // A chat bubble shows only a wall clock, so without a day label a thread
+  // spanning midnight reads as 13:56 -> 14:56 -> 12:56: time going backwards.
+  const now = new Date(2026, 11, 1, 15, 0, 0);
+
+  const at = (day: number, hour: number) =>
+    new Date(2026, 11, day, hour, 0, 0).toISOString();
+
+  it('names today and yesterday rather than printing their dates', () => {
+    expect(formatDayLabel(at(1, 9), 'en-GB', now)).toBe('Today');
+    expect(formatDayLabel(at(0, 9), 'en-GB', now)).toBe('Yesterday');
+  });
+
+  it('falls back to a dated heading further back', () => {
+    const label = formatDayLabel(at(-3, 9), 'en-GB', now);
+    expect(label).not.toBe('Today');
+    expect(label).not.toBe('Yesterday');
+    expect(label.length).toBeGreaterThan(0);
+  });
+
+  it('returns empty for an unparseable date rather than "Invalid Date"', () => {
+    expect(formatDayLabel('not-a-date', 'en-GB', now)).toBe('');
+  });
+
+  it('detects the day boundary that the divider is drawn on', () => {
+    // Same day, hours apart.
+    expect(isNewDay(at(1, 9), at(1, 23))).toBe(false);
+    // Minutes apart, but across midnight.
+    expect(isNewDay(at(1, 23), at(2, 0))).toBe(true);
+  });
+
+  it('is driven by the calendar day, not by elapsed hours', () => {
+    // 23:00 -> 01:00 is two hours and IS a new day; 09:00 -> 20:00 is eleven
+    // hours and is NOT. An hours-based check would get both wrong.
+    expect(isNewDay(at(1, 23), at(2, 1))).toBe(true);
+    expect(isNewDay(at(1, 9), at(1, 20))).toBe(false);
   });
 });
 

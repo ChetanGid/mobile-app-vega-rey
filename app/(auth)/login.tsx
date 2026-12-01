@@ -22,13 +22,7 @@
  *    and light border both disappear into the artwork.
  */
 import { Link } from "expo-router";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthBackground } from "@/components/auth";
 import { Button, Input } from "@/components/ui";
@@ -59,10 +53,14 @@ export default function LoginScreen() {
           collapsing the form to zero height. See src/components/ui/Screen.tsx.
           No backgroundColor: it would paint over AuthBackground. */}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        {/*
+          `behavior` must be set on BOTH platforms. Expo's keyboard-handling
+          guide: "On Android, Expo apps are edge-to-edge, so the window no
+          longer resizes for the keyboard", and "A view without a `behavior`
+          stays under the keyboard." The old iOS-only form left Android fields
+          hidden behind the keyboard. See the long note in app/chat.tsx.
+        */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{

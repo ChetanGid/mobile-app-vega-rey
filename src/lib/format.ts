@@ -35,6 +35,40 @@ export function formatDateTime(iso: string, locale = 'en-GB'): string {
   }).format(new Date(iso));
 }
 
+/** True when both timestamps fall on the same calendar day, in local time. */
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/**
+ * "Today" / "Yesterday" / "Saturday 28 Nov".
+ *
+ * Needed wherever a list spans more than one day and shows only wall-clock
+ * times: without a day label, 13:56 followed by 12:56 reads as time running
+ * backwards rather than as a new day starting.
+ */
+export function formatDayLabel(iso: string, locale = 'en-GB', now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+
+  if (isSameDay(date, now)) return 'Today';
+
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (isSameDay(date, yesterday)) return 'Yesterday';
+
+  return formatDayHeading(iso, locale);
+}
+
+/** True when two ISO timestamps fall on different calendar days. */
+export function isNewDay(previousIso: string, currentIso: string): boolean {
+  return !isSameDay(new Date(previousIso), new Date(currentIso));
+}
+
 /**
  * "14:05" — wall-clock time only, for chat bubbles and tracker start times.
  *

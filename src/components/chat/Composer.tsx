@@ -5,7 +5,8 @@
  * does not move around as you type. The field uses `onSubmitEditing` so the
  * keyboard's return key sends — there is no global key handler.
  */
-import { Pressable, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Pressable, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colors } from '@/theme';
 import { useResponsive } from '@/theme/responsive';
@@ -26,6 +27,20 @@ export function Composer({
   const r = useResponsive();
   const canSend = value.trim().length > 0 && !disabled;
 
+  // The bottom safe-area inset clears the home indicator / gesture bar. While
+  // the keyboard is up it covers that area anyway, and the parent
+  // KeyboardAvoidingView has already pushed this view clear — keeping the
+  // inset as well leaves a visible band of empty canvas above the keyboard.
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardUp(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
   return (
     <View
       className="flex-row border-t border-border bg-background"
@@ -34,8 +49,7 @@ export function Composer({
         gap: 8,
         paddingHorizontal: 12,
         paddingTop: 10,
-        // Clear of the home indicator / gesture bar.
-        paddingBottom: Math.max(12, r.insetBottom),
+        paddingBottom: keyboardUp ? 10 : Math.max(12, r.insetBottom),
       }}
     >
       <TextInput
